@@ -1,5 +1,7 @@
 # ACP Framework — Quickstart
 
+> ⚠️ **Security notice:** the ACP reference server implementation (including the Docker image) is under security review. Do not use it in production until the review is complete and a validated version is published.
+
 ## One-liner (Docker)
 
 ```bash
