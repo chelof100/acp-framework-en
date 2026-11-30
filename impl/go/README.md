@@ -1,21 +1,15 @@
-# ACP Go — Reference Server
+# ACP Go — Experimental Server
+
+> ⚠️ **Security notice:** the ACP server in this repository is under security review. Do not run it, do not expose it on any network (internal ones included), and do not use any key published in this repository.
+>
+> **Scope:** the code in `impl/` is a partial, experimental implementation. It is **not** conformant with any ACP conformance level. The HTTP server does not enforce the authentication and authorization requirements of ACP-API-1.0.
 
 Reference implementation of the **Agent Control Protocol (ACP)** in Go 1.22.
 HTTP server implementing the core protocol specifications for autonomous AI agent environments.
 
-## Implemented Specifications
+## Specification Coverage
 
-| Spec | Description | Status |
-|------|-------------|--------|
-| ACP-HP-1.0 | Handshake Protocol — challenge/verify with Proof of Possession | ✅ |
-| ACP-SIGN-1.0 | Deterministic Ed25519 signatures with JCS (RFC 8785) | ✅ |
-| ACP-CT-1.0 | Capability Tokens — verifiable permission delegation | ✅ |
-| ACP-RISK-1.0 | Risk evaluation engine (score 0–100, 3 decision levels) | ✅ |
-| ACP-REV-1.0 | Token and agent revocation | ✅ |
-| ACP-REP-1.1 | Agent reputation engine | ✅ |
-| ACP-API-1.0 | Validation middleware + response envelopes + OpenAPI spec | ✅ |
-| ACP-EXEC-1.0 | Single-use Execution Tokens (max 300 seconds) | ✅ |
-| ACP-LEDGER-1.0 | Append-only Audit Ledger with SHA-256 hash chain | ✅ |
+No conformance claim is made for any specification. Libraries cover selected mechanisms, with uneven test coverage. With the current reference evaluator, 12 of the 73 signed conformance vectors pass.
 
 ## Package Structure
 
@@ -65,20 +59,7 @@ go vet ./...
 
 ## Running
 
-```bash
-export ACP_INSTITUTION_PUBLIC_KEY="cA4s58S2dEJ-qye6ggvPbw-uvmjgn-hWQpIRTkHcakE"
-export ACP_INSTITUTION_PRIVATE_KEY="<base64url_privkey_64_bytes>"
-export ACP_INSTITUTION_ID="org.my-institution"
-go run ./cmd/acp-server
-```
-
-### With Docker
-
-```bash
-docker compose up
-```
-
-Set `ACP_INSTITUTION_PUBLIC_KEY` and optionally `ACP_INSTITUTION_PRIVATE_KEY` in the environment or in a `.env` file.
+> **Suspended.** Instructions for running the server are withdrawn while it is under security review. Do not run it, including any previously published Docker image.
 
 ## Endpoints
 
@@ -125,14 +106,6 @@ The ledger records all relevant system events in a verifiable chain:
   "hash": "<SHA-256_base64url_of_this_event>",
   "sig": "<institutional_Ed25519_signature>"
 }
-```
-
-## Development Key (test only)
-
-Deterministic seed — RFC 8037 key A:
-```
-seed:    9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae3d55
-pubkey:  cA4s58S2dEJ-qye6ggvPbw-uvmjgn-hWQpIRTkHcakE
 ```
 
 ## Core Invariant

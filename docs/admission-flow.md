@@ -434,8 +434,8 @@ See `impl/python/examples/` for runnable end-to-end examples.
 ## Where to Go Next
 
 - **Implement L1:** Start with `spec/core/` — AGENT, CT, HP, DCMA
-- **Run the reference server:** `impl/go/` — `go build ./...` then `docker compose up`
+- **Server:** execution instructions are suspended while it is under security review. Do not run it.
 - **Try the Python demo:** `impl/python/examples/admission_control_demo.py`
 - **Conformance requirements:** `spec/governance/ACP-CONF-1.2.md`
 - **Formal domain model:** `ARCHITECTURE.md`
-- **Test your implementation:** `compliance/test-vectors/` — 42 signed vectors
+- **Test your implementation:** `compliance/test-vectors/` — signed vectors (the reference evaluator does not pass all of them)

@@ -1,8 +1,12 @@
-# ACP Reference Implementation
+# ACP Experimental Implementation
 
-> **Agent Control Protocol v1.0** — Reference Implementation
+> ⚠️ **Security notice:** the ACP server in this repository is under security review. Do not run it, do not expose it on any network (internal ones included), and do not use any key published in this repository.
+>
+> **Scope:** the code in `impl/` is a partial, experimental implementation. It is **not** conformant with any ACP conformance level. The HTTP server does not enforce the authentication and authorization requirements of ACP-API-1.0.
 
-This directory contains the official reference implementation of ACP v1.0.
+> **Agent Control Protocol** — experimental implementation
+
+This directory contains experimental implementations of parts of ACP.
 
 ## Structure
 
@@ -49,18 +53,7 @@ reference-impl/
 
 ### Go Server
 
-```bash
-cd acp-go
-
-# Install dependencies
-go mod tidy
-
-# Run the server (requires institution public key)
-export ACP_INSTITUTION_PUBLIC_KEY="<base64url-encoded-32-byte-pubkey>"
-go run ./cmd/acp-server
-
-# Server starts on :8080
-```
+> **Suspended.** Instructions for running the server are withdrawn while it is under security review. Do not run it, including any previously published Docker image.
 
 ### Python SDK
 
@@ -100,46 +93,9 @@ const health = await client.health();
 console.log(health); // { status: 'ok', version: '1.0.0' }
 ```
 
-## API Endpoints
+## Specification Coverage
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `POST` | `/acp/v1/register`  | Register agent public key |
-| `GET`  | `/acp/v1/challenge` | Issue one-time 128-bit nonce |
-| `POST` | `/acp/v1/verify`    | Verify CT + PoP, return authorization decision |
-| `GET`  | `/acp/v1/health`    | Health check |
-
-### Challenge Request
-
-```bash
-curl http://localhost:8080/acp/v1/challenge
-# {"challenge":"<base64url>","expires_in":"30s"}
-```
-
-### Verify Request
-
-```bash
-curl -X POST http://localhost:8080/acp/v1/verify \
-  -H "Content-Type: application/json" \
-  -d '{
-    "capability_token": { ...ACP-CT-1.0 token... },
-    "requested_capability": "acp:cap:financial.payment",
-    "requested_resource": "org.banco-soberano/accounts/ACC-001"
-  }'
-```
-
-## Specifications Implemented
-
-| Spec | Status | Description |
-|------|--------|-------------|
-| ACP-CT-1.0 | ✅ Full | Capability Token structure + 9-step verification |
-| ACP-SIGN-1.0 | ✅ Full | Ed25519 + JCS + SHA-256 signing pipeline |
-| ACP-HP-1.0 | ✅ Full | Challenge/PoP handshake with channel binding |
-| ACP-CT-1.0 §7 | ✅ Full | Delegation chain validation |
-| ACP-RISK-1.0 | ✅ Reference | Deterministic risk scoring |
-| ACP-IUT-PROTOCOL-1.0 | ✅ Full | IUT binary (acp-evaluate) — 12/12 test vectors PASS |
-| ACR-1.0 | ✅ Full | Compliance runner (acp-runner) — L1–L5 certification |
-| ACP-REV-1.0 | 🔲 Interface | Revocation interface defined, implementation pending |
+No conformance claim is made for any specification. Libraries cover selected mechanisms, with uneven test coverage. With the current reference evaluator, 12 of the 73 signed conformance vectors pass.
 
 ## Design Decisions
 

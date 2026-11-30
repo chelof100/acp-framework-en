@@ -1,3 +1,4 @@
+# Security notice: the ACP server in this repository is under security review. Do not run it, do not expose it on any network (internal ones included), and do not use any key published in this repository.
 # ACP Reference Server — docker-compose for local development
 #
 # Usage:

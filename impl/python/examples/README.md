@@ -186,18 +186,7 @@ MCP response format:
 
 ---
 
-## Running with the ACP reference server
+## Running against a server
 
-All three integration demos support `--online` to run against the ACP
-reference server instead of the offline crypto layer:
 
-```bash
-docker run -p 8080:8080 \
-  -e ACP_INSTITUTION_PUBLIC_KEY=cA4s58S2dEJ-qye6EpJaJKKaVfvPT8mAQf97Vo8TInk \
-  ghcr.io/chelof100/acp-server:latest
-
-python examples/admission_control_demo.py --online
-python examples/langchain_agent_demo.py --online
-python examples/pydantic_ai_demo.py --online
-python examples/mcp_server_demo.py --online
-```
+> **Suspended.** Instructions for running the server are withdrawn while it is under security review. Do not run it, including any previously published Docker image.

@@ -3,6 +3,8 @@
 > ⚠️ **Security notice:** the ACP reference server implementation (including the Docker image) is under security review. Do not use it in production until the review is complete and a validated version is published.
 >
 > **Do not expose this server on any network, including internal ones. Do not use any key published in this repository.**
+>
+> **Scope:** the code in `impl/` is a partial, experimental implementation. It is **not** conformant with any ACP conformance level. The HTTP server does not enforce the authentication and authorization requirements of ACP-API-1.0.
 
 **Admission control for agent actions.**
 
@@ -551,7 +553,7 @@ acp-framework/
 ├── archive/
 │   └── specs/         ← superseded specification versions (historical reference)
 ├── impl/
-│   └── go/            ← reference implementation
+│   └── go/            ← experimental implementation
 ├── ARCHITECTURE.md    ← formal domain model, dependency graph
 ├── CHANGELOG.md
 └── README.md
@@ -596,26 +598,6 @@ python agent_demo.py
 # ACP denies every IPI-induced fund_transfer (RS=80); cooldown activates after 3 denials
 ```
 
-Health check:
-
-```bash
-curl http://localhost:8080/acp/v1/health
-```
-
-```json
-{
-  "acp_version": "1.0",
-  "status": "operational",
-  "timestamp": 1718920000,
-  "components": {
-    "policy_engine": "operational",
-    "audit_ledger": "operational",
-    "agent_registry": "operational",
-    "rev_endpoint": "operational"
-  }
-}
-```
-
 ---
 
 ## Roadmap
@@ -624,11 +606,11 @@ curl http://localhost:8080/acp/v1/health
 |---|---|
 | ACP-CONF-1.2 | ✅ Complete — sole normative conformance source |
 | ACP-LEDGER-1.3 | ✅ Complete — sig normatively mandatory |
-| OpenAPI spec (`openapi/acp-api-1.0.yaml`) | ✅ Complete — OpenAPI 3.1.0, all ACP-API-1.0 endpoints |
-| Conformance test vectors (CORE · DCMA · HP · LEDGER · EXEC · PROV · PCTX · REP · RISK-2.0) | ✅ Complete — 73 signed + 65 unsigned RISK-2.0 test vectors |
-| Reference implementation — 23 Go packages (L1–L4) | ✅ Complete — `impl/go/pkg/` covers all conformance levels |
+| OpenAPI spec (`openapi/acp-api-1.0.yaml`) | ✅ Document complete (18 paths) — the server implements only 12 and is not conformant |
+| Conformance test vectors (CORE · DCMA · HP · LEDGER · EXEC · PROV · PCTX · REP · RISK-2.0) | ⚠️ Published — 73 signed + 65 RISK-2.0 unsigned; the reference evaluator passes 12 of the signed ones |
+| Experimental Go implementation (`impl/go/`) | ⚠️ Partial — no conformance level claimed |
 | `pkg/psn` policy snapshot | ✅ Complete — atomic transitions, single ACTIVE snapshot |
-| Python SDK — `ACPAdmissionGuard` + `@acp_tool` (LangChain) | ✅ Complete — `impl/python/` |
+| Python SDK — `ACPAdmissionGuard` + `@acp_tool` (LangChain) | ⚠️ Partial — `impl/python/`; not a conforming client for all API endpoints |
 | ACP-RISK-2.0 — `F_anom` + Cooldown + `pkg/risk` | ✅ Complete — deterministic, sub-µs, 65 vectors |
 | ACP-RISK-3.0 — context-scoped Rule 1 (`pkg/risk/engine.go`) | ✅ Complete — v1.22 · `CountPattern(ctxKey, 60s)` replaces `CountRequests(agentID)` · cross-context state-mixing eliminated |
 | Payment-agent demo (`examples/payment-agent/`) | ✅ Complete — v1.16 |
@@ -642,7 +624,7 @@ curl http://localhost:8080/acp/v1/health
 | ML-DSA-65 benchmarks (`pkg/sign2/sign2_bench_test.go`) | ✅ Complete — v1.20 · Ed25519 ~25 µs sign / ~56 µs verify · ML-DSA-65 ~100–130 µs sign / ~81 µs verify |
 | NullQuerier + StatelessEngine (`pkg/risk/null_querier.go`, `stateless_engine.go`) | ✅ Complete — v1.21 · zero-state LedgerQuerier baseline for stateless/stateful comparison |
 | Stateless vs. stateful experiment (Exp 6, `pkg/risk/stateless_comparison_test.go`) | ✅ Complete — v1.21 · 500 req · stateless 500/500 vs ACP 2/500 (0.4%) · detection latency 11 actions |
-| State-mixing vulnerability test (Exp 7, `pkg/risk/statemixing_test.go`) | ✅ Complete — v1.21 · cross-context Rule 1 contamination · RS +20 · ESCALATED→DENIED after 11 data.read |
+| State-mixing vulnerability test (Exp 7, `pkg/risk/statemixing_test.go`) | ⚠️ Skipped in the current code (documents RISK-2.0) |
 | State-mixing attack analysis (paper §State-Mixing Vulnerability) | ✅ Complete — v1.21 · formal characterization · Exp 7 numbers · ACP-RISK-3.0 mitigation path |
 | State-mixing fix (Exp 8, `pkg/risk/statemixing_fix_test.go`) | ✅ Complete — v1.22 · RISK-3.0 · 3 scenarios · clean RS=50 ESCALATED · contaminated RS=50 ESCALATED · same-context burst RS=85 DENIED |
 | Paper v1.23 — Sprint fixes | ✅ Complete — v1.23 · §RISK-3.0 in §Technical Mechanisms · contrafactual thesis · 767--921 ns unified · Exp 3b→Exp 4 renumbered · Exp 3 N=5 · all 7 cross-check fixes |
@@ -655,13 +637,13 @@ curl http://localhost:8080/acp/v1/health
 | `EvaluateCounterfactual` API (`impl/go/pkg/risk/counterfactual.go`) | ✅ Complete — v1.24 · 14 tests · 3 mutation factories (structural/behavioral/temporal) · BAR(results) · fail-closed |
 | Phase D drift simulation (Exp 9) + `computeTrend()` ring buffer fix | ✅ Complete — v1.25 · ΔBAR early-warning before threshold · temporal order bug fixed |
 | TLA+ `FailureConditionPreservation` + `NoDegenerateAdmissibility` (11 invariants) | ✅ Complete — v1.27 · 0 violations · 4,294,930,695 distinct states (two-agent LB=11, 10.5h) |
-| `POST /acp/v1/counterfactual` HTTP endpoint (`impl/go/cmd/acp-server/`) | ✅ Complete — v1.25 · 7 integration tests · structural + behavioral mutations via HTTP |
+| `POST /acp/v1/counterfactual` HTTP endpoint (`impl/go/cmd/acp-server/`) | ⚠️ Experimental — evaluates a different engine version than `/authorize` |
 | Formal adversary model A=(K,S,B) + experiment taxonomy (Exp 1–14) | ✅ Complete — v1.29 · black-box / formula-aware / full-state · all experiments mapped |
 | Threshold sensitivity analysis (Exp 11, 5 configs ±10 pts) | ✅ Complete — v1.26 · false-denial rate 0.00 all configs · BAR monotone 0.75→0.60 · T3 local optimum |
 | Detection guarantees — Proposition + binomial P(detect) | ✅ Complete — v1.26 · W=40 τ=0.10 · P=1.00 at p₁=0.00 · P=0.95 at p₁=0.05 |
 | AgentSpec functional comparison (5 dimensions) | ✅ Complete — v1.26 · composable, not competitive · governance collapse detection differentiator |
 | Exp 12: Multi-tool IPI admission control (`compliance/adversarial/exp_agent_multitool.go`) | ✅ Complete — v1.27 · 4 tools · 3 phases · BAR A=0.30/B=1.00/C=0.30 · stateful F_anom 24h persistence |
-| Real-LLM IPI demo (`demos/ollama-agent/agent_demo.py`) | ✅ Complete — v1.27 · DeepSeek-R1:8b · 5 turns · IPI blocked · cooldown activated |
+| Real-LLM IPI demo (`demos/ollama-agent/agent_demo.py`) | ⚠️ Illustration only — standalone script with a simplified inline rule; does not use ACP code |
 | False-denial rate analysis (§False-Denial Rate Analysis) | ✅ Complete — v1.27 · 0.00 clean-state (Exp 11) · 0.00 post-attack low-risk (Exp 12 Phase C) |
 | Deployment maturity model (Tier 1/2/3) + PolicyConfig profiles (Low/Medium/High/Critical) | ✅ Complete — v1.27 · BAR baseline per profile · migration guide RISK-2.0→RISK-3.0 |
 | Exp 13: Bounded coordination window (`compliance/adversarial/exp_coordination_window.go`) | ✅ Complete — v1.28 · CW=2N exact linearity · evaluate-then-mutate semantics · k₀=2 per agent · O(N) bound |
@@ -669,7 +651,7 @@ curl http://localhost:8080/acp/v1/health
 | Exp 14: OPA vs ACP capability comparison (`compliance/adversarial/exp_opa_benchmark.go`) | ✅ Complete — v1.29 · 3 scenarios · stateless engines cannot enforce frequency/cooldown without external state · ACP enforces natively · ~852 ns/op ACP vs ~16,000 ns/op OPA |
 | §Related Work — Formal Verification and Runtime Enforcement (expanded) | ✅ Complete — v1.29 · OPA expressiveness boundary · Schneider security automaton alignment · Exp 14 cross-reference |
 | Governance series integration: Papers 3–4 cited in §15; `fernandez2026comp` bib entry | ✅ Complete — v1.30 |
-| v1.x | Core protocol and reference implementation — active |
+| v1.x | Core protocol — active; implementation experimental |
 | v2.0 | Decentralized ACP (ACP-D) — in design |
 | future | ZK verification, decentralized governance |
 

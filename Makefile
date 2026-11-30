@@ -20,17 +20,7 @@ IMAGE      := ghcr.io/chelof100/acp-server
 
 # ─── demo ─────────────────────────────────────────────────────────────────────
 demo:
-	@echo "=== Starting ACP reference server (dev mode) ==="
-	@echo "Institution key: $(DEV_PUBKEY) (RFC 8037 Test Key A)"
-	@echo ""
-	@cd $(GO_DIR) && ACP_INSTITUTION_PUBLIC_KEY=$(DEV_PUBKEY) go run ./cmd/acp-server &
-	@sleep 2
-	@echo "=== Health check ==="
-	@curl -s http://localhost:8080/acp/v1/health | python3 -m json.tool 2>/dev/null || curl -s http://localhost:8080/acp/v1/health
-	@echo ""
-	@echo "Server running on http://localhost:8080"
-	@echo "Press Ctrl+C to stop."
-	@wait
+	@echo "Suspended: the server is under security review" && exit 1
 
 # ─── build ────────────────────────────────────────────────────────────────────
 build:
@@ -50,7 +40,6 @@ vectors: build
 	cd $(GO_DIR) && go run ./cmd/acp-runner \
 		--impl ./acp-evaluate \
 		--suite ../../compliance/test-vectors
-	@echo "Expected: 42/42 PASS"
 
 # ─── python-demo ──────────────────────────────────────────────────────────────
 python-demo:
@@ -59,13 +48,11 @@ python-demo:
 
 # ─── docker-build ─────────────────────────────────────────────────────────────
 docker-build:
-	@echo "=== Building Docker image: $(IMAGE):latest ==="
-	docker build -t $(IMAGE):latest $(GO_DIR)/
+	@echo "Suspended: the server is under security review" && exit 1
 
 # ─── docker-push ──────────────────────────────────────────────────────────────
-docker-push: docker-build
-	@echo "=== Pushing to GHCR ==="
-	docker push $(IMAGE):latest
+docker-push:
+	@echo "Suspended: the server is under security review" && exit 1
 
 # ─── clean ────────────────────────────────────────────────────────────────────
 clean:
