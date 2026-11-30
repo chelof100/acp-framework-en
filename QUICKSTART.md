@@ -14,7 +14,7 @@
 
 ```bash
 make test          # run Go library tests (server excluded)
-make vectors       # run 51 conformance test vectors
+make vectors       # run the test vectors (12 of 73 signed ones pass)
 make python-demo   # run Python admission control demo (no server needed)
 ```
 
@@ -40,14 +40,16 @@ Start here if you want to build a conformant ACP implementation.
 1. [`spec/governance/ACP-CONF-1.2.md`](spec/governance/ACP-CONF-1.2.md) — Normative conformance definition (L1–L5)
 2. [`openapi/acp-api-1.0.yaml`](openapi/acp-api-1.0.yaml) — OpenAPI 3.1.0 spec for all HTTP endpoints
 3. [`compliance/ACP-TS-1.1.md`](compliance/ACP-TS-1.1.md) — Test vector format
-4. [`compliance/test-vectors/`](compliance/test-vectors/) — 51 normative test vectors (CORE · DCMA · HP · LEDGER · EXEC · PROV)
+4. [`compliance/test-vectors/`](compliance/test-vectors/) — 73 signed test vectors, plus unsigned RISK-2.0 and sequence vectors
 5. [`compliance/ACR-1.0.md`](compliance/ACR-1.0.md) — Compliance runner protocol
 
-### Path C — Run the reference implementation
+### Path C — Test vectors (server execution suspended)
 
 > **Suspended.** Instructions for running the reference server are temporarily withdrawn while it is under security review. Do not run it, including the previously published Docker image.
 
-**Step 3 — Run the conformance test vectors**
+**Run the test vectors**
+
+The current evaluator does not pass them all: 12 of the 73 signed vectors pass and 61 fail; the 65 RISK-2.0 vectors end in error. The runner reports `NON_CONFORMANT`.
 
 ```bash
 cd impl/go
@@ -56,7 +58,7 @@ cd impl/go
 go build ./cmd/acp-evaluate
 
 # Run the compliance suite against all test vectors
-go run ./cmd/acp-runner \
+go run ./cmd/acp-runner run \
   --impl ./acp-evaluate \
   --suite ../../compliance/test-vectors
 ```

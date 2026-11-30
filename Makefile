@@ -25,7 +25,7 @@ test:
 vectors:
 	@echo "=== Running conformance test vectors ==="
 	cd $(GO_DIR) && go build ./cmd/acp-evaluate
-	cd $(GO_DIR) && go run ./cmd/acp-runner \
+	cd $(GO_DIR) && go run ./cmd/acp-runner run \
 		--impl ./acp-evaluate \
 		--suite ../../compliance/test-vectors
 

@@ -1,7 +1,8 @@
 """
 acp.client — Cliente HTTP ACP con handshake PoP automático (ACP-HP-1.0)
 
-El ACPClient implementa todos los endpoints del protocolo ACP v1:
+Cliente parcial y experimental, sin conformidad verificada con ACP v1.
+Expone métodos para:
 
   ACP-HP-1.0  — Handshake / Proof-of-Possession
     register()           → POST /acp/v1/register         (legacy alias)
@@ -130,8 +131,8 @@ def _get_json_params(url: str, params: Dict[str, Any], timeout: int = 10) -> Dic
 
 class ACPClient:
     """
-    Cliente HTTP ACP — implementa el handshake Challenge/PoP (ACP-HP-1.0)
-    y todos los endpoints de ACP v1.
+    Cliente HTTP ACP experimental — handshake Challenge/PoP (ACP-HP-1.0)
+    y métodos para parte de los endpoints de ACP v1.
 
     Stateless entre llamadas. Cada verify() solicita un nuevo challenge.
     """

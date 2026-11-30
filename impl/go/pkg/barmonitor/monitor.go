@@ -48,7 +48,7 @@ type Config struct {
 	TrendThreshold float64
 }
 
-// DefaultConfig returns a production-ready default configuration.
+// DefaultConfig returns the default configuration (experimental).
 //
 // WindowSize=100 provides statistically stable BAR estimates.
 // Threshold=0.05 alerts when fewer than 5% of decisions exercise the boundary.

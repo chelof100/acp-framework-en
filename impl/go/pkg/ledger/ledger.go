@@ -184,7 +184,8 @@ func (e VerificationError) Error() string {
 
 // ─── InMemoryLedger ────────────────────────────────────────────────────────────
 
-// InMemoryLedger is an ACP-LEDGER-1.0 conformant, thread-safe, append-only ledger.
+// InMemoryLedger is an experimental, thread-safe, append-only, in-memory ledger.
+// No ACP-LEDGER conformance is claimed; events are lost on process restart.
 //
 // Events are stored in a slice ordered by sequence number (1-indexed).
 // An additional map provides O(1) lookup by event_id.

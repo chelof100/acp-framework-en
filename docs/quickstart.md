@@ -39,9 +39,9 @@ All specifications live in [`spec/`](../spec/). Start with:
 2. [`spec/core/ACP-CAP-REG-1.0.md`](../spec/core/ACP-CAP-REG-1.0.md) — Capability registry
 3. [`spec/governance/ACP-CONF-1.1.md`](../spec/governance/ACP-CONF-1.1.md) — Conformance levels
 
-## Step 4 — Explore the reference implementation
+## Step 4 — Explore the experimental code
 
-Working code in [`impl/`](../impl/):
+Partial, experimental code in [`impl/`](../impl/), conformant with no ACP level. Do not run the server.
 - Go: [`impl/go/`](../impl/go/)
 - Python SDK: [`impl/python/`](../impl/python/)
 - Rust SDK: [`impl/rust/`](../impl/rust/)

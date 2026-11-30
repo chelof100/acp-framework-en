@@ -1,5 +1,6 @@
-// cmd/acp-server — ACP Reference Server
-// Protocols: ACP-HP-1.0 + ACP-CT-1.0 + ACP-REV-1.0 + ACP-REP-1.1 + ACP-API-1.0 + ACP-EXEC-1.0 + ACP-LEDGER-1.0
+// cmd/acp-server — experimental ACP server. Under security review: do not run it.
+// Partial; conformant with no ACP level.
+// Related specs: ACP-HP-1.0 + ACP-CT-1.0 + ACP-REV-1.0 + ACP-REP-1.1 + ACP-API-1.0 + ACP-EXEC-1.0 + ACP-LEDGER-1.0
 //
 // Environment variables:
 //   ACP_INSTITUTION_PUBLIC_KEY   base64url-encoded Ed25519 public key (required)
