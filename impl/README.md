@@ -62,10 +62,9 @@ cd sdk/python
 
 # Install
 pip install -e ".[dev]"
-
-# Run example
-ACP_SERVER_URL=http://localhost:8080 python examples/agent_payment.py
 ```
+
+> **Suspended.** Instructions for running the server are withdrawn while it is under security review. Do not run it, including any previously published Docker image.
 
 ### TypeScript SDK
 
@@ -78,20 +77,9 @@ npm install
 # Run tests
 npm test
 # 68 tests passed
-
-# Use in your project
 ```
-```typescript
-import { AgentIdentity, ACPSigner, ACPClient } from './src';
 
-const agent = AgentIdentity.generate();
-const signer = new ACPSigner(agent);
-const client = new ACPClient('http://localhost:8080', agent, signer);
-
-await client.register();
-const health = await client.health();
-console.log(health); // { status: 'ok', version: '1.0.0' }
-```
+> **Suspended.** Instructions for running the server are withdrawn while it is under security review. Do not run it, including any previously published Docker image.
 
 ## Specification Coverage
 

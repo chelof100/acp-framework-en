@@ -15,9 +15,6 @@ pip install cryptography>=42.0.0
 
 # Offline (default) — crypto only, no server
 python examples/admission_control_demo.py
-
-# Online — full admission check via ACP server
-python examples/admission_control_demo.py --online
 ```
 
 ---

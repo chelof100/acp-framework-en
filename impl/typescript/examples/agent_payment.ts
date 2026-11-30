@@ -10,9 +10,7 @@
  *   ACP_AGENT_SEED   64-char hex-encoded 32-byte Ed25519 seed (optional)
  *   ACP_SERVER_URL   ACP server base URL (default: http://localhost:8080)
  *
- * Run (requires Go server):
- *   cd acp-go && ACP_INSTITUTION_PUBLIC_KEY=<pubkey> go run ./cmd/acp-server &
- *   ACP_SERVER_URL=http://localhost:8080 npx tsx examples/agent_payment.ts
+ * Running the ACP server is suspended while it is under security review.
  */
 
 import { ACPIdentity, ACPClient, signToken } from "../src/index.js";
@@ -140,10 +138,7 @@ async function main(): Promise<void> {
     const e = err as Error;
     console.log(`[Expected in demo without configured server]`);
     console.log(`${e.constructor.name}: ${e.message}`);
-    console.log("\n--- To run the full demo ---");
-    console.log("1. cd acp-go");
-    console.log(`2. ACP_INSTITUTION_PUBLIC_KEY=${Buffer.from(issuer.publicKey).toString("base64url")} go run ./cmd/acp-server`);
-    console.log("3. ACP_SERVER_URL=http://localhost:8080 npx tsx examples/agent_payment.ts");
+    console.log("\nRunning the ACP server is suspended while it is under security review.");
   }
 }
 

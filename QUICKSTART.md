@@ -13,10 +13,9 @@
 ## Make targets
 
 ```bash
-make test          # run all Go tests
+make test          # run Go library tests (server excluded)
 make vectors       # run 51 conformance test vectors
 make python-demo   # run Python admission control demo (no server needed)
-make build         # build the Go server binary
 ```
 
 ---

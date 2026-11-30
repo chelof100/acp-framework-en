@@ -1,3 +1,4 @@
+# SUSPENDED: do not build or run this image. The server is under security review.
 # ─── Stage 1: Build ───────────────────────────────────────────────────────────
 FROM golang:1.22-alpine AS builder
 

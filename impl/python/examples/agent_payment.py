@@ -8,17 +8,7 @@ Full end-to-end demonstration:
   4. Register agent with ACP server
   5. Run full PoP handshake: challenge → sign → verify via HTTP headers
 
-To test with the Go reference server:
-    cd acp-go && go build -o acp-server.exe ./cmd/acp-server
-
-    # Run this script ONCE with --print-pubkey to get the institution pubkey:
-    python examples/agent_payment.py --print-pubkey
-
-    # Start server with that pubkey:
-    ACP_INSTITUTION_PUBLIC_KEY=<output_above> ./acp-server.exe
-
-    # Run the full demo:
-    python examples/agent_payment.py
+Running the ACP server is suspended while it is under security review.
 
 Environment variables:
     ACP_SERVER_URL        default: http://localhost:8080
@@ -96,7 +86,7 @@ def main() -> None:
     institution = _load_identity("ACP_INSTITUTION_SEED")
     if not os.getenv("ACP_INSTITUTION_SEED"):
         print("[INFO] ACP_INSTITUTION_SEED not set — generating ephemeral institution key")
-        print("[INFO] To test against Go server, run with --print-pubkey first\n")
+        print("[INFO] Running the ACP server is suspended while it is under security review.\n")
 
     agent = _load_identity("ACP_AGENT_SEED")
     if not os.getenv("ACP_AGENT_SEED"):
@@ -173,13 +163,7 @@ def _show_offline_demo(agent: AgentIdentity, signer: ACPSigner) -> None:
     print("--- Offline PoP demo (ACP-HP-1.0 channel binding) ---")
     print(f"  signed_payload : {signed_payload}")
     print(f"  X-ACP-Signature: {sig_b64[:40]}...")
-    print("\nTo run the full flow:")
-    print("  1. Get institution pubkey:")
-    print("       python examples/agent_payment.py --print-pubkey")
-    print("  2. Start Go server:")
-    print("       ACP_INSTITUTION_PUBLIC_KEY=<pubkey> ./acp-server.exe")
-    print("  3. Run demo:")
-    print("       python examples/agent_payment.py")
+    print("\nRunning the ACP server is suspended while it is under security review.")
 
 
 if __name__ == "__main__":

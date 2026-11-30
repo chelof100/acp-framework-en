@@ -58,7 +58,6 @@ Run
 ---
     python examples/mcp_server_demo.py             # offline dispatcher demo
     python examples/mcp_server_demo.py --server    # start MCP server (needs `mcp`)
-    python examples/mcp_server_demo.py --online    # use ACP server for admission
 
 Dependencies
 ------------
@@ -776,11 +775,7 @@ def main() -> None:
         print(f"  pip install mcp")
         print(f"  python examples/mcp_server_demo.py --server")
         print()
-        print(f"{DIM}To run against the ACP reference server:{RESET}")
-        print(f"  docker run -p 8080:8080 \\")
-        print(f"    -e ACP_INSTITUTION_PUBLIC_KEY={pubkey_str}... \\")
-        print(f"    ghcr.io/chelof100/acp-server:latest")
-        print(f"  python examples/mcp_server_demo.py --online")
+        print(f"{DIM}Running the ACP server is suspended while it is under security review.{RESET}")
 
 
 if __name__ == "__main__":
