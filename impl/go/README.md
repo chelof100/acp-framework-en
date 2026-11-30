@@ -4,8 +4,7 @@
 >
 > **Scope:** the code in `impl/` is a partial, experimental implementation. It is **not** conformant with any ACP conformance level. The HTTP server does not enforce the authentication and authorization requirements of ACP-API-1.0.
 
-Reference implementation of the **Agent Control Protocol (ACP)** in Go 1.22.
-HTTP server implementing the core protocol specifications for autonomous AI agent environments.
+Experimental Go code (Go 1.22) for selected mechanisms of the **Agent Control Protocol (ACP)**: libraries, test-vector tools and an HTTP server.
 
 ## Specification Coverage
 
@@ -20,7 +19,7 @@ pkg/
 ├── delegation/  # Capability token delegation chain
 ├── execution/   # ACP-EXEC-1.0: execution token issuance and consumption
 ├── handshake/   # ACP-HP-1.0: challenge/verify with Proof of Possession
-├── iut/         # IUT — compliance runner against normative test vectors
+├── iut/         # Test-vector evaluator (capability objects only)
 ├── ledger/      # ACP-LEDGER-1.0: append-only audit log with hash chain
 ├── registry/    # Agent registry with autonomy levels
 ├── reputation/  # ACP-REP-1.1: reputation engine
@@ -37,31 +36,23 @@ pkg/
 ## Build and Tests
 
 ```bash
-# Build everything
 go build ./...
 
-# Run all tests
-go test ./... -count=1
+# Library tests only. The cmd/acp-server tests start the server, listening on all interfaces: do not run them.
+go test $(go list ./... | grep -v '/cmd/acp-server$') -count=1
 
-# Lint
 go vet ./...
 ```
 
-## Environment Variables
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `ACP_INSTITUTION_PUBLIC_KEY` | ✅ | — | Ed25519 public key (base64url). Required to start. |
-| `ACP_INSTITUTION_PRIVATE_KEY` | ❌ | — | Ed25519 private key (base64url). Enables response signing. Without it, server runs in dev mode (unsigned responses). |
-| `ACP_INSTITUTION_ID` | ❌ | `org.acp.server` | Institution identifier for the audit ledger. |
-| `ACP_ADDR` | ❌ | `:8080` | Listen address and port. |
-| `ACP_LOG_LEVEL` | ❌ | `info` | Log level. |
+A passing run is not evidence of conformance: some tests are skipped and several packages have no tests.
 
 ## Running
 
 > **Suspended.** Instructions for running the server are withdrawn while it is under security review. Do not run it, including any previously published Docker image.
 
 ## Endpoints
+
+Routes registered by the server. Descriptions state intent, not verified or conformant behaviour.
 
 | Method | Path | Spec | Description |
 |--------|------|------|-------------|
@@ -78,37 +69,19 @@ go vet ./...
 | `POST` | `/acp/v1/audit/query` | ACP-LEDGER-1.0 | Query audit ledger events |
 | `GET` | `/acp/v1/audit/verify/{event_id}` | ACP-LEDGER-1.0 | Verify event chain integrity |
 | `GET` | `/acp/v1/rev/check` | ACP-REV-1.0 | Check if a token is revoked |
-| `POST` | `/acp/v1/rev/revoke` | ACP-REV-1.0 | Revoke token or agent |
+| `POST` | `/acp/v1/rev/revoke` | ACP-REV-1.0 | Revoke token |
 | `GET` | `/acp/v1/rep/{agent_id}` | ACP-REP-1.1 | Get agent reputation |
 | `GET` | `/acp/v1/rep/{agent_id}/events` | ACP-REP-1.1 | Agent reputation event history |
 | `POST` | `/acp/v1/rep/{agent_id}/state` | ACP-REP-1.1 | Update reputation state |
 | `GET` | `/acp/v1/health` | — | Health check with component status |
 
-## ACP-LEDGER-1.0 — Audit Ledger
+## Audit Ledger (experimental)
 
-The ledger records all relevant system events in a verifiable chain:
-
-- **11 event types**: `AUTHORIZATION`, `RISK_EVALUATION`, `REVOCATION`, `TOKEN_ISSUED`, `EXECUTION_TOKEN_ISSUED`, `EXECUTION_TOKEN_CONSUMED`, `AGENT_REGISTERED`, `AGENT_STATE_CHANGE`, `ESCALATION_CREATED`, `ESCALATION_RESOLVED`, `LEDGER_GENESIS`
-- **SHA-256 hash chain** with JCS (RFC 8785) for determinism across implementations
-- **Ed25519 institutional signatures** on every event
-- **`chain_valid`** field in all query responses
-
-```json
-{
-  "ver": "1.0",
-  "event_id": "<uuid_v4>",
-  "event_type": "AUTHORIZATION",
-  "sequence": 42,
-  "timestamp": 1718920000,
-  "institution_id": "org.example.banking",
-  "prev_hash": "<SHA-256_base64url_of_previous_event>",
-  "payload": { "decision": "APPROVED", "risk_score": 28 },
-  "hash": "<SHA-256_base64url_of_this_event>",
-  "sig": "<institutional_Ed25519_signature>"
-}
-```
+`pkg/ledger` implements a SHA-256 hash chain over JCS (RFC 8785) with Ed25519 signatures, held in memory. The server does not meet ACP-LEDGER-1.3: do not rely on its ledger or on `chain_valid` as audit evidence.
 
 ## Core Invariant
+
+Stated by the specification. This code does not enforce it.
 
 ```
 Execute(request) ≡ ValidIdentity ∧ ValidCapability ∧ ValidDelegationChain ∧ AcceptableRisk

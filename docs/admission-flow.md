@@ -1,5 +1,7 @@
 # ACP Admission Flow — The Complete Guide
 
+> ⚠️ **Status:** this guide describes the design set out in the specifications. It is **not** a description of what the code in this repository enforces. The implementation is partial and experimental, conforms to no ACP level, and its HTTP server must not be run. Package names, score thresholds, error codes and examples below are illustrative; the specifications in `spec/` are the reference.
+
 > **This is the document to start with.** If you want to understand how ACP works end-to-end, read this before any spec.
 
 ---
@@ -38,7 +40,7 @@ The analogy: Kubernetes Admission Controllers intercept API requests before they
 
 ## The Constitutional Invariant
 
-Every admission check enforces exactly one invariant:
+The specification requires every admission check to enforce one invariant:
 
 ```
 Execute(request) ⟹
@@ -54,17 +56,17 @@ Execute(request) ⟹
 ```
 agent intent
     ↓
-[1] Identity check       →  pkg/agent + pkg/hp       (ACP-AGENT-1.0, ACP-HP-1.0)
+[1] Identity check       →  pkg/registry + pkg/handshake  (ACP-AGENT-1.0, ACP-HP-1.0)
     ↓
-[2] Capability check     →  pkg/ct + pkg/dcma         (ACP-CT-1.0, ACP-DCMA-1.0)
+[2] Capability check     →  pkg/tokens + pkg/delegation   (ACP-CT-1.0, ACP-DCMA-1.0)
     ↓
-[3] Policy check         →  pkg/risk + pkg/psn        (ACP-RISK-1.0, ACP-PSN-1.0)
+[3] Policy check         →  pkg/risk + pkg/psn            (ACP-RISK-1.0, ACP-PSN-1.0)
     ↓
 [4] ADMIT / DENY / ESCALATE
     ↓  (if ADMIT)
-[5] Execution token      →  pkg/exec                  (ACP-EXEC-1.0)
+[5] Execution token      →  pkg/execution                 (ACP-EXEC-1.0)
     ↓
-[6] Ledger record        →  pkg/ledger                (ACP-LEDGER-1.3)
+[6] Ledger record        →  pkg/ledger                    (ACP-LEDGER-1.3)
     ↓
 system state mutation
 ```
@@ -326,87 +328,36 @@ Institution B does **not** need to trust Institution A's internal systems — on
 
 ---
 
-## Conformance Levels — Which Checks Apply
+## Conformance Levels — Which Checks the Specification Requires
 
-| Level | Checks enforced | What you implement |
+| Level | Checks required | Related packages (partial) |
 |-------|-----------------|-------------------|
-| **L1** | Identity + Capability | `pkg/agent`, `pkg/ct`, `pkg/hp`, `pkg/dcma` |
+| **L1** | Identity + Capability | `pkg/registry`, `pkg/tokens`, `pkg/handshake`, `pkg/delegation` |
 | **L2** | + Policy/Risk | + `pkg/risk`, `pkg/psn` |
-| **L3** | + Execution proof + Ledger | + `pkg/exec`, `pkg/ledger`, `pkg/provenance`, `pkg/policyctx` |
+| **L3** | + Execution proof + Ledger | + `pkg/execution`, `pkg/ledger`, `pkg/provenance`, `pkg/policyctx` |
 | **L4** | + Governance events + Liability | + `pkg/govevents`, `pkg/lia`, `pkg/hist`, + others |
 
-**Minimum viable admission check:** L1 gives you cryptographic identity verification and capability scoping. This alone eliminates impersonation and unauthorized capability escalation.
+**Minimum viable admission check:** in the specification, L1 covers cryptographic identity verification and capability scoping. The code in this repository has not been shown to provide those guarantees.
 
 ---
 
-## Implementation — Go Reference
+## Implementation status
 
-The reference implementation in `impl/go/` implements all L1-L4 checks:
+`impl/go/` contains experimental libraries for some of the mechanisms above. It does **not** implement all L1–L4 checks, and no conformance level is claimed. Test coverage is uneven; with the current evaluator, 12 of the 73 signed conformance vectors pass.
 
-```bash
-cd impl/go
-go build ./...
-go test ./...
-```
+| Package | Related spec |
+|---|---|
+| `pkg/handshake` | ACP-HP-1.0 |
+| `pkg/tokens` | ACP-CT-1.0 |
+| `pkg/delegation` | ACP-DCMA |
+| `pkg/risk` | ACP-RISK |
+| `pkg/psn` | ACP-PSN-1.0 |
+| `pkg/execution` | ACP-EXEC-1.0 |
+| `pkg/ledger` | ACP-LEDGER |
+| `pkg/provenance` | ACP-PROVENANCE-1.0 |
+| `pkg/policyctx` | ACP-POLICY-CTX |
 
-All packages map directly to the specs above:
-
-```
-impl/go/pkg/
-├── handshake/   # ACP-HP-1.0   — PoP challenge/verify
-├── tokens/      # ACP-CT-1.0   — capability token issuance + verification
-├── delegation/  # ACP-DCMA-1.0 — delegation chain validation
-├── risk/        # ACP-RISK-1.0 — risk scoring engine
-├── psn/         # ACP-PSN-1.0  — policy snapshot management
-├── execution/   # ACP-EXEC-1.0 — execution token lifecycle
-├── ledger/      # ACP-LEDGER-1.3 — hash-chained audit ledger
-├── provenance/  # ACP-PROVENANCE-1.0 — authority provenance
-└── policyctx/  # ACP-POLICY-CTX-1.0 — policy context snapshot
-```
-
----
-
-## Implementation — Python SDK
-
-The Python SDK in `impl/python/` provides a client that calls the Go reference server:
-
-```python
-from acp.identity import AgentIdentity
-from acp.signer import ACPSigner
-from acp.client import ACPClient
-
-# 1. Generate agent identity (Ed25519 key pair)
-agent = AgentIdentity.generate()
-signer = ACPSigner(agent)
-
-# 2. Connect to ACP server
-client = ACPClient(
-    server_url="http://localhost:8080",
-    identity=agent,
-    signer=signer,
-)
-
-# 3. Run admission check
-decision = client.authorize(
-    request_id="req-001",
-    agent_id=agent.agent_id,
-    capability="acp:cap:financial.payment",
-    resource="bank://accounts/ACC-001",
-    action_parameters={"amount": 50000},
-)
-
-# 4. Act on decision
-if decision["decision"] == "APPROVED":
-    et = decision["execution_token"]
-    # proceed with execution, pass et_id to target system
-    execute_payment(amount=50000, execution_token_id=et["et_id"])
-elif decision["decision"] == "ESCALATED":
-    notify_human_reviewer(decision["escalation_id"])
-else:
-    raise RuntimeError(f"Action denied: {decision}")
-```
-
-See `impl/python/examples/` for runnable end-to-end examples.
+The Python SDK in `impl/python/` is partial and is not a conforming client for all API endpoints. Examples that contact a server are suspended.
 
 ---
 
@@ -435,7 +386,7 @@ See `impl/python/examples/` for runnable end-to-end examples.
 
 - **Implement L1:** Start with `spec/core/` — AGENT, CT, HP, DCMA
 - **Server:** execution instructions are suspended while it is under security review. Do not run it.
-- **Try the Python demo:** `impl/python/examples/admission_control_demo.py`
+- **Offline Python demo:** `impl/python/examples/admission_control_demo.py` (without `--online`)
 - **Conformance requirements:** `spec/governance/ACP-CONF-1.2.md`
 - **Formal domain model:** `ARCHITECTURE.md`
-- **Test your implementation:** `compliance/test-vectors/` — signed vectors (the reference evaluator does not pass all of them)
+- **Test vectors:** `compliance/test-vectors/` — signed vectors (the reference evaluator does not pass all of them)
