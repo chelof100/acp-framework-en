@@ -1,6 +1,6 @@
 # ACP Payment-Agent Demo
 
-The ACP value proposition in 30 seconds: **a financial agent tries to pay, ACP decides, the log is immutable.**
+The ACP value proposition in 30 seconds: **a financial agent tries to pay, ACP decides, and records it in an in-memory append-only log.**
 
 Specification reference: [arXiv:2603.18829](https://arxiv.org/abs/2603.18829)
 
@@ -116,7 +116,7 @@ Expected: `decision=DENIED`, `denied_reason=COOLDOWN_ACTIVE`.
 
 ---
 
-### 5. Audit trail — immutable log
+### 5. Audit trail — in-memory append-only log (lost on restart, not tamper-evident)
 
 ```bash
 curl -s http://localhost:8080/audit/agent/acp:agent:org.example:PayAgent-001 | jq '{total_count, cooldown, "anomaly_summary": .anomaly_summary}'

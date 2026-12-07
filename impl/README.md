@@ -17,7 +17,7 @@ reference-impl/
 │   │   ├── crypto/      # Ed25519 identity, AgentID derivation (ACP-SIGN-1.0)
 │   │   ├── tokens/      # Capability Token parsing & 9-step verification (ACP-CT-1.0)
 │   │   ├── handshake/   # Challenge/PoP server-side (ACP-HP-1.0)
-│   │   ├── delegation/  # Delegation chain validation (ACP-CT-1.0 §7)
+│   │   ├── delegation/  # Delegation chain (partial; no signature verification: not for authorization)
 │   │   ├── risk/        # Risk assessment engine (ACP-RISK-1.0)
 │   │   └── iut/         # IUT evaluation core — L1/L2 compliance logic (ACP-IUT-PROTOCOL-1.0)
 │   ├── cmd/

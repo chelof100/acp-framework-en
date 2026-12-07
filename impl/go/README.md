@@ -16,7 +16,7 @@ No conformance claim is made for any specification. Libraries cover selected mec
 pkg/
 ├── api/         # ACP-API-1.0: middleware, request IDs, signed response envelopes
 ├── crypto/      # Primitives: Ed25519, JCS, SHA-256, base58, base64url
-├── delegation/  # Capability token delegation chain
+├── delegation/  # Delegation chain (partial; no signature verification: not for authorization)
 ├── execution/   # ACP-EXEC-1.0: execution token issuance and consumption
 ├── handshake/   # ACP-HP-1.0: challenge/verify with Proof of Possession
 ├── iut/         # Test-vector evaluator (capability objects only)

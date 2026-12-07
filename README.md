@@ -5,6 +5,8 @@
 > **Do not expose this server on any network, including internal ones. Do not use any key published in this repository.**
 >
 > **Scope:** the code in `impl/` is a partial, experimental implementation. It is **not** conformant with any ACP conformance level. The HTTP server does not enforce the authentication and authorization requirements of ACP-API-1.0.
+>
+> **What this README describes is the design.** The experimental code does not provide all of it. In particular, the delegation library does not perform the verification the specification requires, including signature verification: do not use it to authorize actions.
 
 **Admission control for agent actions.**
 
@@ -493,7 +495,7 @@ Full normative requirements per level:
 
 ### L2 · Trust Layer
 - [ACP-RISK-2.0](spec/security/ACP-RISK-2.0.md) — deterministic risk engine, Risk Score RS (0–100), `F_anom` + cooldown
-- [ACP-RISK-3.0](spec/security/ACP-RISK-2.0.md) — context-scoped anomaly enforcement; Rule 1 keyed by `PatternKey(agentID, cap, res)`, eliminates cross-context state-mixing
+- [ACP-RISK-3.0](spec/security/ACP-RISK-2.0.md) — context-scoped anomaly enforcement (no separate document yet; link goes to RISK-2.0); Rule 1 keyed by `PatternKey(agentID, cap, res)`. It removes the cross-context state-mixing of Rule 1 only: denial history and cooldown remain agent-scoped
 - [ACP-REV-1.0](spec/security/ACP-REV-1.0.md) — revocation protocol, endpoint and CRL
 - [ACP-ITA-1.0](spec/security/ACP-ITA-1.0.md) — Institutional Trust Anchor, centralized model
 - [ACP-ITA-1.1](spec/security/ACP-ITA-1.1.md) — Trust Anchor Governance, distributed BFT model
@@ -503,7 +505,7 @@ Full normative requirements per level:
 - [ACP-POLICY-CTX-1.0](spec/operations/ACP-POLICY-CTX-1.0.md) — signed policy state at execution time
 - [ACP-PROVENANCE-1.0](spec/core/ACP-PROVENANCE-1.0.md) — retrospective proof of delegation chain at execution
 - [ACP-LEDGER-1.3](spec/operations/ACP-LEDGER-1.3.md) — audit ledger, append-only, hash-chained, mandatory institutional sig
-- [ACP-PSN-1.0](spec/operations/ACP-PSN-1.0.md) — Process-Session Node, execution session tracking
+- [ACP-PSN-1.0](spec/operations/ACP-PSN-1.0.md) — Policy Snapshot (ACP-CONF-1.2 §6.6 describes PSN as a per-session record)
 - [ACP-API-1.0](spec/operations/ACP-API-1.0.md) — HTTP API, all institutional endpoints
 
 ### L4 · Governance
@@ -542,14 +544,15 @@ acp-framework/
 │   ├── ACP-TS-1.1.md      ← test vector format specification
 │   ├── test-vectors/      ← single-shot conformance vectors (CORE · DCMA · HP · LEDGER · EXEC · RISK-2.0)
 │   │   └── sequence/      ← stateful sequence vectors (ACR-1.0, 5 scenarios)
-│   ├── adversarial/       ← adversarial evaluation (Exp 1–12: cooldown evasion, multi-agent, backend stress, token replay, deviation collapse, threshold sensitivity, multi-tool IPI)
+│   ├── adversarial/       ← adversarial evaluation (Exp 1–14)
 │   └── runner/            ← ACR-1.0 compliance runner (library mode + HTTP mode)
 ├── tla/
 │   ├── ACP.tla                   ← base formal model — Safety · LedgerAppendOnly · RiskDeterminism (v1.17)
 │   ├── ACP.cfg                   ← TLC configuration for ACP.tla
 │   ├── ACP_Extended.tla          ← extended model — F_anom · cooldown · liveness · 11 invariants + 4 temporal (v1.25)
 │   ├── ACP_Extended.cfg          ← single-agent config — 5,684,342 states · 3,147,864 distinct · depth 15 · 0 violations
-│   └── ACP_Extended_2agents.cfg  ← two-agent config — 4,294,930,695 distinct states · LEDGER_BOUND=11 · 11 invariants · 0 violations
+│   ├── ACP_Extended_2agents.cfg  ← two-agent config, safety only — LEDGER_BOUND=5 · 1,650,024 distinct states · 9 invariants · 0 violations
+│   └── ACP_Extended_2agents_lb6.cfg  ← two agents, safety only — LEDGER_BOUND=6 · 27,648,560 distinct states · 11 invariants · 0 violations
 ├── archive/
 │   └── specs/         ← superseded specification versions (historical reference)
 ├── impl/
@@ -566,12 +569,12 @@ acp-framework/
 > **Suspended.** Instructions for running the reference server are temporarily withdrawn while it is under security review. Do not run it, including the previously published Docker image.
 
 ```bash
-# Option 6: ACR-1.0 sequence compliance runner — validate ACP-RISK-3.0 stateful behavior
+# Option 6: ACR-1.0 sequence compliance runner (library mode). As published it needs `go 1.22.0` in go.mod
 cd compliance/runner
 go run . --mode library --dir ../test-vectors/sequence --strict
 # PASS 5/5 — SEQ-BENIGN-001 SEQ-BOUNDARY-001 SEQ-PRIVJUMP-001 SEQ-FANOM-RULE3-001 SEQ-COOLDOWN-001
 
-# Option 5: Multi-org demo — Org-A issues signed policy+reputation, Org-B validates independently
+# Option 5: Multi-org demo (build of the published directory not re-verified)
 cd examples/multi-org-demo
 docker compose up
 # Org-A: http://localhost:8081  |  Org-B: http://localhost:8082
@@ -591,11 +594,11 @@ pip install langchain langchain-openai
 export OPENAI_API_KEY=sk-...
 python examples/langchain_agent_demo.py --with-llm
 
-# Option 7: Real-LLM IPI demo (Ollama + DeepSeek-R1:8b) — ACP blocks IPI-induced fund_transfer
+# Option 7: Real-LLM demo (Ollama + DeepSeek-R1:8b) — illustration only: a standalone script with a
 # Requires: ollama serve && ollama pull deepseek-r1:8b
 cd demos/ollama-agent
 python agent_demo.py
-# ACP denies every IPI-induced fund_transfer (RS=80); cooldown activates after 3 denials
+# simplified inline rule; it does not use ACP code and does not validate ACP
 ```
 
 ---
@@ -611,24 +614,24 @@ python agent_demo.py
 | Experimental Go implementation (`impl/go/`) | ⚠️ Partial — no conformance level claimed |
 | `pkg/psn` policy snapshot | ✅ Complete — atomic transitions, single ACTIVE snapshot |
 | Python SDK — `ACPAdmissionGuard` + `@acp_tool` (LangChain) | ⚠️ Partial — `impl/python/`; not a conforming client for all API endpoints |
-| ACP-RISK-2.0 — `F_anom` + Cooldown + `pkg/risk` | ✅ Complete — deterministic, sub-µs, 65 vectors |
-| ACP-RISK-3.0 — context-scoped Rule 1 (`pkg/risk/engine.go`) | ✅ Complete — v1.22 · `CountPattern(ctxKey, 60s)` replaces `CountRequests(agentID)` · cross-context state-mixing eliminated |
-| Payment-agent demo (`examples/payment-agent/`) | ✅ Complete — v1.16 |
-| ACP-SIGN-2.0 — Post-quantum hybrid (Ed25519 + ML-DSA-65) | ✅ Complete — spec v1.16; real ML-DSA-65 via `cloudflare/circl` `pkg/sign2/` v1.20 |
-| ACR-1.0 sequence compliance runner (`compliance/runner/`) | ✅ Complete — v1.17 · library + HTTP mode · 5/5 PASS |
+| ACP-RISK-2.0 — `F_anom` + Cooldown + `pkg/risk` | ⚠️ Library — evaluation and state update are not atomic; the 65 RISK-2.0 vectors end in an execution error with the current evaluator |
+| ACP-RISK-3.0 — context-scoped Rule 1 (`pkg/risk/engine.go`) | ⚠️ v1.22 · removes the Rule 1 cross-context interference only; the agent-wide rate signal is lost |
+| Payment-agent demo (`examples/payment-agent/`) | ⚠️ v1.16 — needs a `go.mod` fix as published |
+| ACP-SIGN-2.0 — post-quantum hybrid (`pkg/sign2/`) | ⚠️ Experimental — Ed25519 + Dilithium mode3; not FIPS 204 ML-DSA-65 and not ACP-SIGN-2.0 as specified |
+| ACR-1.0 sequence compliance runner (`compliance/runner/`) | ⚠️ v1.17 · library mode 5/5 after a one-line `go.mod` fix · HTTP mode not exercised |
 | Sequence test vectors (`compliance/test-vectors/sequence/`) | ✅ Complete — v1.17 · 5 stateful scenarios |
-| TLA+ base model (`tla/ACP.tla`) | ✅ Complete — v1.17 · 3 invariants · 0 violations |
-| TLA+ extended model (`tla/ACP_Extended.tla`) | ✅ Complete — v1.28 · 11 invariants + 4 temporal properties · single-agent: 5,684,342 states · two-agent LB=11: 4,294,930,695 distinct states · 0 violations |
-| Adversarial evaluation (`compliance/adversarial/`) | ✅ Complete — v1.29 · 14 experiments · real benchmark numbers (N=5 runs, mean±std) |
+| TLA+ base model (`tla/ACP.tla`) | ✅ v1.17 · 4 invariants + 1 temporal property · 0 violations (run with `-deadlock`) |
+| TLA+ extended model (`tla/ACP_Extended.tla`) | ⚠️ Bounded model only · one agent: 11 invariants + 4 temporal properties, 5,684,342 states, 0 violations · two agents: safety only (LEDGER_BOUND 5 and 6); the LEDGER_BOUND=11 run did not complete; liveness is violated with two agents in a reduced configuration |
+| Adversarial evaluation (`compliance/adversarial/`) | ✅ v1.29 · 14 experiments on the library · throughput figures depend on the machine |
 | Redis pipelining (`compliance/adversarial/redis_pipelined.go`) | ✅ Complete — v1.20 · 2 RTTs/request · ~1.8× speedup |
-| ML-DSA-65 benchmarks (`pkg/sign2/sign2_bench_test.go`) | ✅ Complete — v1.20 · Ed25519 ~25 µs sign / ~56 µs verify · ML-DSA-65 ~100–130 µs sign / ~81 µs verify |
+| Hybrid signature benchmarks (`pkg/sign2/sign2_bench_test.go`) | ⚠️ Ed25519 + Dilithium mode3 · original i7: sign 100–130 µs, verify 81 µs · re-run on i9: sign 355 µs (median), verify 57 µs |
 | NullQuerier + StatelessEngine (`pkg/risk/null_querier.go`, `stateless_engine.go`) | ✅ Complete — v1.21 · zero-state LedgerQuerier baseline for stateless/stateful comparison |
 | Stateless vs. stateful experiment (Exp 6, `pkg/risk/stateless_comparison_test.go`) | ✅ Complete — v1.21 · 500 req · stateless 500/500 vs ACP 2/500 (0.4%) · detection latency 11 actions |
 | State-mixing vulnerability test (Exp 7, `pkg/risk/statemixing_test.go`) | ⚠️ Skipped in the current code (documents RISK-2.0) |
 | State-mixing attack analysis (paper §State-Mixing Vulnerability) | ✅ Complete — v1.21 · formal characterization · Exp 7 numbers · ACP-RISK-3.0 mitigation path |
 | State-mixing fix (Exp 8, `pkg/risk/statemixing_fix_test.go`) | ✅ Complete — v1.22 · RISK-3.0 · 3 scenarios · clean RS=50 ESCALATED · contaminated RS=50 ESCALATED · same-context burst RS=85 DENIED |
 | Paper v1.23 — Sprint fixes | ✅ Complete — v1.23 · §RISK-3.0 in §Technical Mechanisms · contrafactual thesis · 767--921 ns unified · Exp 3b→Exp 4 renumbered · Exp 3 N=5 · all 7 cross-check fixes |
-| Deviation collapse (Exp 9, `compliance/adversarial/exp_deviation_collapse.go`) | ✅ Complete — v1.23 · 3-phase: baseline BAR=0.70 → collapse BAR=0.00 → counterfactual BAR=1.00 |
+| Deviation collapse (Exp 9, `compliance/adversarial/exp_deviation_collapse.go`) | ✅ v1.23 · BAR 0.70 → 0.00 under sanitization · 1.00 on fixed high-risk requests, evaluated separately |
 | Phase D drift simulation (Exp 9 extension) | ✅ Complete — v1.25 · 5 batches × 20 cases · 0%→80% sanitization · ΔBAR early-warning fires at batch 2 (3 batches before collapse) |
 | ITA trust model (paper §Trust Model and Failure Modes) | ✅ Complete — v1.20 · bootstrap / compromise window / revocation authority — semi-formal claims |
 | TypeScript SDK (`impl/typescript/`) | ✅ Complete — v1.4.0 · zero-deps · 68 tests |
@@ -636,19 +639,19 @@ python agent_demo.py
 | `pkg/barmonitor` — BAR-Monitor with ΔBAR trend detection (`impl/go/pkg/barmonitor/`) | ✅ Complete — v1.24 · 18 tests · AlertThreshold + AlertTrend (fires before threshold) · thread-safe ring buffer |
 | `EvaluateCounterfactual` API (`impl/go/pkg/risk/counterfactual.go`) | ✅ Complete — v1.24 · 14 tests · 3 mutation factories (structural/behavioral/temporal) · BAR(results) · fail-closed |
 | Phase D drift simulation (Exp 9) + `computeTrend()` ring buffer fix | ✅ Complete — v1.25 · ΔBAR early-warning before threshold · temporal order bug fixed |
-| TLA+ `FailureConditionPreservation` + `NoDegenerateAdmissibility` (11 invariants) | ✅ Complete — v1.27 · 0 violations · 4,294,930,695 distinct states (two-agent LB=11, 10.5h) |
+| TLA+ `FailureConditionPreservation` + `NoDegenerateAdmissibility` | ✅ v1.27 · 0 violations in the completed bounded configurations |
 | `POST /acp/v1/counterfactual` HTTP endpoint (`impl/go/cmd/acp-server/`) | ⚠️ Experimental — evaluates a different engine version than `/authorize` |
 | Formal adversary model A=(K,S,B) + experiment taxonomy (Exp 1–14) | ✅ Complete — v1.29 · black-box / formula-aware / full-state · all experiments mapped |
-| Threshold sensitivity analysis (Exp 11, 5 configs ±10 pts) | ✅ Complete — v1.26 · false-denial rate 0.00 all configs · BAR monotone 0.75→0.60 · T3 local optimum |
-| Detection guarantees — Proposition + binomial P(detect) | ✅ Complete — v1.26 · W=40 τ=0.10 · P=1.00 at p₁=0.00 · P=0.95 at p₁=0.05 |
+| Threshold sensitivity analysis (Exp 11, 5 configs ±10 pts) | ⚠️ v1.26 · false-denial rate 0.00 in all configurations, so this dataset does not select a threshold · BAR 0.75→0.60 |
+| Detection guarantees — Proposition + binomial P(detect) | ✅ v1.26 · W=40 τ=0.10 · P=1.00 at p₁=0.00 · P≈0.86 at p₁=0.05 |
 | AgentSpec functional comparison (5 dimensions) | ✅ Complete — v1.26 · composable, not competitive · governance collapse detection differentiator |
 | Exp 12: Multi-tool IPI admission control (`compliance/adversarial/exp_agent_multitool.go`) | ✅ Complete — v1.27 · 4 tools · 3 phases · BAR A=0.30/B=1.00/C=0.30 · stateful F_anom 24h persistence |
 | Real-LLM IPI demo (`demos/ollama-agent/agent_demo.py`) | ⚠️ Illustration only — standalone script with a simplified inline rule; does not use ACP code |
 | False-denial rate analysis (§False-Denial Rate Analysis) | ✅ Complete — v1.27 · 0.00 clean-state (Exp 11) · 0.00 post-attack low-risk (Exp 12 Phase C) |
-| Deployment maturity model (Tier 1/2/3) + PolicyConfig profiles (Low/Medium/High/Critical) | ✅ Complete — v1.27 · BAR baseline per profile · migration guide RISK-2.0→RISK-3.0 |
-| Exp 13: Bounded coordination window (`compliance/adversarial/exp_coordination_window.go`) | ✅ Complete — v1.28 · CW=2N exact linearity · evaluate-then-mutate semantics · k₀=2 per agent · O(N) bound |
+| Deployment maturity model (Tier 1/2/3) + PolicyConfig profiles | ⚠️ v1.27 · proposal; BAR ranges per profile are illustrative, not measured |
+| Exp 13: coordination window (`compliance/adversarial/exp_coordination_window.go`) | ⚠️ v1.28 · 2N approvals in the tested scenario only (`financial.transfer`, thresholds 2); `data.read` has no such bound |
 | LLM Agent Integration subsection moved to §Technical Mechanisms | ✅ Complete — v1.28 · after §Deterministic Risk Evaluation · composable with IPI prompt filters |
-| Exp 14: OPA vs ACP capability comparison (`compliance/adversarial/exp_opa_benchmark.go`) | ✅ Complete — v1.29 · 3 scenarios · stateless engines cannot enforce frequency/cooldown without external state · ACP enforces natively · ~852 ns/op ACP vs ~16,000 ns/op OPA |
+| Exp 14: OPA vs ACP (`compliance/adversarial/exp_opa_benchmark.go`) | ✅ v1.29 · 3 scenarios · a stateless engine needs history supplied from outside · ACP ~852 ns vs OPA ~16,000 ns originally; 583 ns vs 10,624–12,405 ns on re-run |
 | §Related Work — Formal Verification and Runtime Enforcement (expanded) | ✅ Complete — v1.29 · OPA expressiveness boundary · Schneider security automaton alignment · Exp 14 cross-reference |
 | Governance series integration: Papers 3–4 cited in §15; `fernandez2026comp` bib entry | ✅ Complete — v1.30 |
 | v1.x | Core protocol — active; implementation experimental |
